@@ -45,7 +45,7 @@ set "MICROMAMBA_EXE=%MICROMAMBA_TMPDIR%\micromamba.exe"
 
 echo Downloading micromamba %MICROMAMBA_VERSION% from %MICROMAMBA_URL%
 if not exist "%MICROMAMBA_TMPDIR%" mkdir "%MICROMAMBA_TMPDIR%"
-powershell -ExecutionPolicy Bypass -Command "(New-Object Net.WebClient).DownloadFile('%MICROMAMBA_URL%', '%MICROMAMBA_EXE%')"
+call :download "%MICROMAMBA_URL%" "%MICROMAMBA_EXE%"
 if !errorlevel! neq 0 exit /b !errorlevel!
 
 if "%MICROMAMBA_SHA256%"=="" exit /b 1
@@ -139,25 +139,27 @@ if /i "%CI%" == "azure" (
     )
     set "TEMP=%UPLOAD_TEMP%"
 )
-set "UPLOAD_ON_BRANCH=main"
+set "UPLOAD_ON_BRANCH=nightly-build"
 :: Note, this needs GIT_BRANCH too
-call :start_group "Validating outputs"
-validate_recipe_outputs "%FEEDSTOCK_NAME%"
-if !errorlevel! neq 0 exit /b !errorlevel!
-call :end_group
 
 if /i "%UPLOAD_PACKAGES%" == "true" (
     if /i "%IS_PR_BUILD%" == "false" (
         call :start_group "Uploading packages"
         if not exist "%TEMP%\" md "%TEMP%"
         set "TMP=%TEMP%"
-        upload_package --validate --feedstock-name="%FEEDSTOCK_NAME%" "%FEEDSTOCK_ROOT%" "%RECIPE_ROOT%" "%CONFIG_FILE%"
+        upload_package  "%FEEDSTOCK_ROOT%" "%RECIPE_ROOT%" "%CONFIG_FILE%"
         if !errorlevel! neq 0 exit /b !errorlevel!
         call :end_group
     )
 )
 
 exit
+
+:: Download a URL (first argument) to a file (second argument), retrying transient failures
+
+:download
+powershell -NoProfile -ExecutionPolicy Bypass -Command "for ($i = 1; $i -le 5; $i++) { try { (New-Object Net.WebClient).DownloadFile('%~1', '%~2'); exit 0 } catch { Write-Host ('Download of %~1 failed (attempt ' + $i + '/5): ' + $_.Exception.Message); if ($i -lt 5) { Start-Sleep -Seconds 10 } } }; exit 1"
+exit /b %errorlevel%
 
 :: Logging subroutines
 

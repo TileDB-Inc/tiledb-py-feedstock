@@ -54,7 +54,9 @@ jobs:
         vm_image: windows-2022
   timeoutInMinutes: 360
   variables:
-    UPLOAD_TEMP: D:\\tmp
+  - name: UPLOAD_TEMP
+    value: D:\\tmp
+  - group: anaconda-org
 
   steps:
     - script: |
@@ -66,7 +68,7 @@ jobs:
         CONDA_BLD_PATH: $(build_workspace_dir)
         MINIFORGE_HOME: $(tools_install_dir)
         PYTHONUNBUFFERED: 1
-        UPLOAD_ON_BRANCH: main
+        UPLOAD_ON_BRANCH: nightly-build
         UPLOAD_PACKAGES: $(UPLOAD_PACKAGES)
         UPLOAD_TEMP: $(UPLOAD_TEMP)
         build_platform: $(build_platform)
@@ -74,5 +76,3 @@ jobs:
         remote_url: $(Build.Repository.Uri)
         sha: $(Build.SourceVersion)
         BINSTAR_TOKEN: $(BINSTAR_TOKEN)
-        FEEDSTOCK_TOKEN: $(FEEDSTOCK_TOKEN)
-        STAGING_BINSTAR_TOKEN: $(STAGING_BINSTAR_TOKEN)
